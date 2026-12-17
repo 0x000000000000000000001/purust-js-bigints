@@ -140,9 +140,9 @@ pub fn biDiv(left: &BigInt, right: &BigInt) -> BigInt {
     (left - &remainder) / right
 }
 
-/// `EuclideanRing.degree` for BigInt: the absolute value, saturated to Int.
-pub fn biDegree(value: &BigInt) -> i64 {
-    value.abs().to_string().parse::<i64>().unwrap_or(i64::MAX)
+/// `EuclideanRing.degree` for BigInt: the absolute value, saturated to 32-bit Int.
+pub fn biDegree(value: &BigInt) -> i32 {
+    value.abs().to_string().parse::<i32>().unwrap_or(i32::MAX)
 }
 
 pub fn pow(base: &BigInt, exponent: &BigInt) -> BigInt {

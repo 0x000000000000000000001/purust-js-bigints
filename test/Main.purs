@@ -213,9 +213,9 @@ main = do
   Data.checkRing prxBigInt
   Data.checkCommutativeRing prxBigInt
   -- The JavaScript wrapper's `degree` returned a BigInt for the declared
-  -- `Int` result; the native port saturates at the 64-bit carrier. Run the
-  -- Euclidean law where the degree comparisons are exact...
-  Data.checkEuclideanRingGen (testBigIntGen 18)
+  -- `Int` result; the native port saturates at the 32-bit PureScript Int
+  -- carrier. Run the Euclidean law where the degree comparisons are exact...
+  Data.checkEuclideanRingGen (testBigIntGen 9)
   -- ... and keep the quotient/remainder identity over the full generated
   -- range, which only needs exact magnitudes.
   quickCheck
