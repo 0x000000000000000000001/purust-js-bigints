@@ -63,8 +63,6 @@ workspace:
       path: "../purust-js-promise"
     js-promise-aff:
       path: "../purust-js-promise-aff"
-    js-uri:
-      path: "../purust-js-uri"
     lazy:
       path: "../purust-lazy"
     node-event-emitter:

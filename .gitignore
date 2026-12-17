@@ -12,3 +12,7 @@ output.bak/
 /package-lock.json
 .purmeta/
 .DS_Store
+
+.spago/
+.cache/
+tmp/

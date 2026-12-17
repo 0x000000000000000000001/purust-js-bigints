@@ -2,21 +2,8 @@
 // arbitrary-precision integers with two's-complement bitwise operators,
 // sign-aware shifts, `BigInt.asIntN/asUintN` wrapping and the same fallible
 // string/number conversions.
-use std::rc::Rc;
-
 pub use num_bigint_dig::BigInt;
 use num_traits::{Pow, Signed};
-
-fn boxed(value: BigInt) -> crate::UnknownType {
-    crate::Value::Class(Rc::new(Rc::new(value)))
-}
-
-fn just(
-    just: &purust_core::Func1<crate::UnknownType, Rc<Purs_Data_Maybe::Maybe>>,
-    value: BigInt,
-) -> Rc<Purs_Data_Maybe::Maybe> {
-    just(boxed(value))
-}
 
 fn parse_decimal(text: &str) -> Option<BigInt> {
     BigInt::parse_bytes(text.as_bytes(), 10)
@@ -66,97 +53,64 @@ fn parse_js_bigint(text: &str) -> Option<BigInt> {
     Some(if negative { -value } else { value })
 }
 
-pub fn JS_BigInt_fromStringImpl(
-    just_fn: purust_core::Func1<crate::UnknownType, Rc<Purs_Data_Maybe::Maybe>>,
-    nothing: Rc<Purs_Data_Maybe::Maybe>,
-    text: String,
-) -> Rc<Purs_Data_Maybe::Maybe> {
-    let text = purust_core::purust_string_to_utf8_lossy(&text);
-    match parse_js_bigint(&text) {
-        Some(value) => just(&just_fn, value),
-        None => nothing,
-    }
+pub fn fromStringImpl<J, N>(_just: J, _nothing: N, text: &str) -> Option<BigInt> {
+    parse_js_bigint(text)
 }
 
-pub fn JS_BigInt_fromStringAsImpl(
-    just_fn: purust_core::Func1<crate::UnknownType, Rc<Purs_Data_Maybe::Maybe>>,
-    nothing: Rc<Purs_Data_Maybe::Maybe>,
-    radix: i64,
-    text: String,
-) -> Rc<Purs_Data_Maybe::Maybe> {
-    let parse = || -> Option<BigInt> {
-        let text = purust_core::purust_string_to_utf8_lossy(&text);
-        let text = text.trim();
-        if !(2..=36).contains(&radix) || text.is_empty() {
-            return None;
-        }
-        let (digits, negative) = match text.as_bytes()[0] {
-            b'-' => (&text[1..], true),
-            b'+' => (&text[1..], false),
-            _ => (text, false),
-        };
-        if digits.is_empty() {
-            return None;
-        }
-        let value = BigInt::parse_bytes(digits.as_bytes(), radix as u32)?;
-        Some(if negative { -value } else { value })
+pub fn fromStringAsImpl<J, N>(_just: J, _nothing: N, radix: i64, text: &str) -> Option<BigInt> {
+    let text = text.trim();
+    if !(2..=36).contains(&radix) || text.is_empty() {
+        return None;
+    }
+    let (digits, negative) = match text.as_bytes()[0] {
+        b'-' => (&text[1..], true),
+        b'+' => (&text[1..], false),
+        _ => (text, false),
     };
-    match parse() {
-        Some(value) => just(&just_fn, value),
-        None => nothing,
+    if digits.is_empty() {
+        return None;
     }
+    let value = BigInt::parse_bytes(digits.as_bytes(), radix as u32)?;
+    Some(if negative { -value } else { value })
 }
 
-pub fn JS_BigInt_fromNumberImpl(
-    just_fn: purust_core::Func1<crate::UnknownType, Rc<Purs_Data_Maybe::Maybe>>,
-    nothing: Rc<Purs_Data_Maybe::Maybe>,
-    number: f64,
-) -> Rc<Purs_Data_Maybe::Maybe> {
+pub fn fromNumberImpl<J, N>(_just: J, _nothing: N, number: f64) -> Option<BigInt> {
     if !number.is_finite() || number.fract() != 0.0 {
-        return nothing;
+        return None;
     }
-    match format!("{number:.0}").parse::<BigInt>() {
-        Ok(value) => just(&just_fn, value),
-        Err(_) => nothing,
-    }
+    format!("{number:.0}").parse::<BigInt>().ok()
 }
 
-pub fn JS_BigInt_fromInt(value: i64) -> Rc<BigInt> {
-    Rc::new(BigInt::from(value))
+pub fn fromInt(value: i64) -> BigInt {
+    BigInt::from(value)
 }
 
-pub fn JS_BigInt_fromTypeLevelInt(text: String) -> Rc<BigInt> {
-    let text = purust_core::purust_string_to_utf8_lossy(&text);
-    Rc::new(
-        parse_decimal(text.trim()).unwrap_or_else(|| panic!("JS.BigInt.fromTypeLevelInt: {text}")),
-    )
+pub fn fromTypeLevelInt(text: &str) -> BigInt {
+    parse_decimal(text.trim()).unwrap_or_else(|| panic!("JS.BigInt.fromTypeLevelInt: {text}"))
 }
 
-pub fn JS_BigInt_toNumber(value: Rc<BigInt>) -> f64 {
-    match value.to_string().parse::<f64>() {
-        Ok(number) => number,
-        Err(_) => f64::NAN,
-    }
+pub fn toNumber(value: &BigInt) -> f64 {
+    value.to_string().parse::<f64>().unwrap_or(f64::NAN)
 }
 
-pub fn JS_BigInt_biZero() -> Rc<BigInt> {
-    Rc::new(BigInt::from(0))
+pub fn biZero() -> BigInt {
+    BigInt::from(0)
 }
 
-pub fn JS_BigInt_biOne() -> Rc<BigInt> {
-    Rc::new(BigInt::from(1))
+pub fn biOne() -> BigInt {
+    BigInt::from(1)
 }
 
-pub fn JS_BigInt_biAdd(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(left.as_ref() + right.as_ref())
+pub fn biAdd(left: &BigInt, right: &BigInt) -> BigInt {
+    left + right
 }
 
-pub fn JS_BigInt_biSub(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(left.as_ref() - right.as_ref())
+pub fn biSub(left: &BigInt, right: &BigInt) -> BigInt {
+    left - right
 }
 
-pub fn JS_BigInt_biMul(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(left.as_ref() * right.as_ref())
+pub fn biMul(left: &BigInt, right: &BigInt) -> BigInt {
+    left * right
 }
 
 /// JavaScript `%` for BigInt: the result takes the sign of the divisor.
@@ -174,50 +128,45 @@ fn js_remainder(left: &BigInt, right: &BigInt) -> BigInt {
     remainder % &divisor
 }
 
-pub fn JS_BigInt_biMod(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(js_remainder(&left, &right))
+pub fn biMod(left: &BigInt, right: &BigInt) -> BigInt {
+    js_remainder(left, right)
 }
 
-pub fn JS_BigInt_biDiv(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    if right == Rc::new(BigInt::from(0)) {
-        return Rc::new(BigInt::from(0));
+pub fn biDiv(left: &BigInt, right: &BigInt) -> BigInt {
+    if right == &BigInt::from(0) {
+        return BigInt::from(0);
     }
-    let remainder = js_remainder(&left, &right);
-    Rc::new((left.as_ref() - &remainder) / right.as_ref())
+    let remainder = js_remainder(left, right);
+    (left - &remainder) / right
 }
 
 /// `EuclideanRing.degree` for BigInt: the absolute value, saturated to Int.
-pub fn JS_BigInt_biDegree(value: Rc<BigInt>) -> i64 {
-    let magnitude = if value.as_ref() < &BigInt::from(0) {
-        -value.as_ref()
-    } else {
-        value.as_ref().clone()
-    };
-    magnitude.to_string().parse::<i64>().unwrap_or(i64::MAX)
+pub fn biDegree(value: &BigInt) -> i64 {
+    value.abs().to_string().parse::<i64>().unwrap_or(i64::MAX)
 }
 
-pub fn JS_BigInt_pow(base: Rc<BigInt>, exponent: Rc<BigInt>) -> Rc<BigInt> {
-    if exponent < Rc::new(BigInt::from(0)) {
-        return Rc::new(BigInt::from(0));
+pub fn pow(base: &BigInt, exponent: &BigInt) -> BigInt {
+    if exponent < &BigInt::from(0) {
+        return BigInt::from(0);
     }
     let exponent = exponent.to_string().parse::<u32>().unwrap_or(u32::MAX);
-    Rc::new(base.pow(exponent))
+    base.pow(exponent)
 }
 
-pub fn JS_BigInt_not(value: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(-value.as_ref() - BigInt::from(1))
+pub fn not(value: &BigInt) -> BigInt {
+    -value - BigInt::from(1)
 }
 
-pub fn JS_BigInt_or(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(left.as_ref() | right.as_ref())
+pub fn or(left: &BigInt, right: &BigInt) -> BigInt {
+    left | right
 }
 
-pub fn JS_BigInt_xor(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(left.as_ref() ^ right.as_ref())
+pub fn xor(left: &BigInt, right: &BigInt) -> BigInt {
+    left ^ right
 }
 
-pub fn JS_BigInt_and(left: Rc<BigInt>, right: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(left.as_ref() & right.as_ref())
+pub fn and(left: &BigInt, right: &BigInt) -> BigInt {
+    left & right
 }
 
 /// BigInt shifts accept negative counts and then shift the other way.
@@ -230,44 +179,42 @@ fn shift_amount(count: i64) -> usize {
     usize::try_from(count).expect("JS.BigInt: shift count out of range")
 }
 
-pub fn JS_BigInt_shl(value: Rc<BigInt>, count: Rc<BigInt>) -> Rc<BigInt> {
-    let count = shift_count(&count);
+pub fn shl(value: &BigInt, count: &BigInt) -> BigInt {
+    let count = shift_count(count);
     if count >= 0 {
-        Rc::new(value.as_ref() << shift_amount(count))
+        value << shift_amount(count)
     } else {
-        Rc::new(value.as_ref() >> shift_amount(-count))
+        value >> shift_amount(-count)
     }
 }
 
-pub fn JS_BigInt_shr(value: Rc<BigInt>, count: Rc<BigInt>) -> Rc<BigInt> {
-    let count = shift_count(&count);
+pub fn shr(value: &BigInt, count: &BigInt) -> BigInt {
+    let count = shift_count(count);
     if count >= 0 {
-        Rc::new(value.as_ref() >> shift_amount(count))
+        value >> shift_amount(count)
     } else {
-        Rc::new(value.as_ref() << shift_amount(-count))
+        value << shift_amount(-count)
     }
 }
 
-pub fn JS_BigInt_biEquals(left: Rc<BigInt>, right: Rc<BigInt>) -> bool {
-    left.as_ref() == right.as_ref()
+pub fn biEquals(left: &BigInt, right: &BigInt) -> bool {
+    left == right
 }
 
-pub fn JS_BigInt_biCompare(left: Rc<BigInt>, right: Rc<BigInt>) -> i64 {
-    match left.as_ref().cmp(right.as_ref()) {
+pub fn biCompare(left: &BigInt, right: &BigInt) -> i64 {
+    match left.cmp(right) {
         std::cmp::Ordering::Less => -1,
         std::cmp::Ordering::Equal => 0,
         std::cmp::Ordering::Greater => 1,
     }
 }
 
-pub fn JS_BigInt_toString(value: Rc<BigInt>) -> String {
+pub fn toString(value: &BigInt) -> String {
     value.to_string()
 }
 
-pub fn JS_BigInt_toStringAs(radix: i64, value: Rc<BigInt>) -> String {
-    if !(2..=36).contains(&radix) {
-        panic!("JS.BigInt.toStringAs: radix {radix} is out of range");
-    }
+pub fn toStringAs(radix: i64, value: &BigInt) -> String {
+    assert!((2..=36).contains(&radix), "JS.BigInt.toStringAs: radix {radix} is out of range");
     value.to_str_radix(radix as u32)
 }
 
@@ -280,20 +227,20 @@ fn as_uint_n(bits: i64, value: &BigInt) -> BigInt {
     ((value % &modulus) + &modulus) % &modulus
 }
 
-pub fn JS_BigInt_asIntN(bits: i64, value: Rc<BigInt>) -> Rc<BigInt> {
+pub fn asIntN(bits: i64, value: &BigInt) -> BigInt {
     if bits <= 0 {
-        return Rc::new(BigInt::from(0));
+        return BigInt::from(0);
     }
     let modulus = BigInt::from(1) << shift_amount(bits);
-    let unsigned = as_uint_n(bits, &value);
+    let unsigned = as_uint_n(bits, value);
     let half = BigInt::from(1) << shift_amount(bits - 1);
-    Rc::new(if unsigned >= half {
+    if unsigned >= half {
         unsigned - modulus
     } else {
         unsigned
-    })
+    }
 }
 
-pub fn JS_BigInt_asUintN(bits: i64, value: Rc<BigInt>) -> Rc<BigInt> {
-    Rc::new(as_uint_n(bits, &value))
+pub fn asUintN(bits: i64, value: &BigInt) -> BigInt {
+    as_uint_n(bits, value)
 }
